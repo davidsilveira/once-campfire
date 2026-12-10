@@ -43,9 +43,9 @@ class UsersController < ApplicationController
 
     def user_params
       if @verified_email_address
-        params.require(:user).permit(:name, :avatar, :password).merge(email_address: @verified_email_address)
+        params.require(:user).permit(:name, :nickname, :avatar, :password).merge(email_address: @verified_email_address)
       else
-        params.require(:user).permit(:name, :avatar, :email_address, :password)
+        params.require(:user).permit(:name, :nickname, :avatar, :email_address, :password)
       end
     end
 end

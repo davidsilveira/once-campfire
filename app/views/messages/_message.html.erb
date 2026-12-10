@@ -15,7 +15,7 @@
           <div class="message__meta">
             <h3 class="message__heading">
               <span class="message__author" title="<%= message.creator.title %>">
-                <strong data-reply-target="author"><%= message.creator.name %></strong>
+                <strong data-reply-target="author"><%= message_author_label(message.creator) %></strong>
               </span>
               <%= link_to message_timestamp(message, class: "message__timestamp"), room_at_message_path(message.room, message), target: "_top",
                     class: "message__permalink" %>

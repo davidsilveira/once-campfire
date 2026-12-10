@@ -7,6 +7,10 @@ module MessagesHelper
   # Text auto_link could turn into a link: a URL has a scheme or www., an email address an @
   LINKABLE_TEXT = /:|@|www\./i
 
+  def message_author_label(author)
+    author.nickname.present? ? "#{author.name} (#{author.nickname})" : author.name
+  end
+
   def message_area_tag(room, &)
     tag.div id: "message-area", class: "message-area", contents: true, data: {
       controller: "messages presence drop-target",

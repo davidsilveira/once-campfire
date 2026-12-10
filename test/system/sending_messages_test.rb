@@ -92,8 +92,11 @@ class SendingMessagesTest < ApplicationSystemTestCase
     test "a message on its way keeps its text and left alignment at #{width}px" do
       page.current_window.resize_to(width, 1400)
       text = %(sed 's/a/$&/' and echo $'b' and $$ and $` and $messageTimestamp$ end)
-      # The template carries the author's name, which can look like a placeholder too, or like an object's own method.
-      users(:jz).update!(name: "J$Z$ $constructor$")
+      # Author text can contain HTML characters, template placeholders, or an object's own method.
+      name = "J$Z$ $constructor$"
+      nickname = %(<b>Jay</b> & "Z" $body$ $messageTimestamp$ $&)
+      author_label = "#{name} (#{nickname})"
+      users(:jz).update!(name: name, nickname: nickname)
       join_room rooms(:designers)
       messages_before = all(".message", visible: :all).size
 
@@ -103,7 +106,8 @@ class SendingMessagesTest < ApplicationSystemTestCase
       click_on "send"
 
       assert_selector "[data-pending-message] .lexxy-content", exact_text: text
-      assert_selector "[data-pending-message] .message__author", exact_text: "J$Z$ $constructor$"
+      assert_selector "[data-pending-message] .message__author", exact_text: author_label
+      assert_no_selector "[data-pending-message] .message__author b"
       assert_equal messages_before + 1, all(".message", visible: :all).size
       within("[data-pending-message]") do
         assert_message_timestamp
@@ -113,7 +117,11 @@ class SendingMessagesTest < ApplicationSystemTestCase
       assert_selector ".message[data-message-id]:not([data-pending-message]) .lexxy-content", exact_text: text, wait: 10
       assert_no_selector "[data-pending-message]", visible: :all
       assert_selector ".message .lexxy-content", exact_text: text, count: 1
-      within(".message", text: text) { assert_message_side :left }
+      within(".message", text: text) do
+        assert_selector ".message__author", exact_text: author_label
+        assert_no_selector ".message__author b"
+        assert_message_side :left
+      end
     ensure
       page.current_window.resize_to(1400, 1400)
       Message.singleton_class.remove_method(:create_with_attachment!)
