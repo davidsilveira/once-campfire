@@ -10,6 +10,8 @@ class FirstRunsControllerTest < ActionDispatch::IntegrationTest
   test "new is permitted when no other users exit" do
     get first_run_url
     assert_response :success
+    assert_select "input[name='user[nickname]'][autocomplete=nickname]:not([required])"
+    assert_select "label", text: /Nickname \(optional\)/
   end
 
   test "new is not permitted when account exist" do
@@ -29,6 +31,17 @@ class FirstRunsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_url
 
     assert parsed_cookies.signed[:session_token]
+    assert_nil User.last.nickname
+  end
+
+  test "create with a nickname" do
+    assert_difference -> { User.count }, 1 do
+      post first_run_url, params: { user: { name: "New Person", nickname: "  Admin  ", email_address: "new@37signals.com", password: "secret123456" } }
+    end
+
+    assert_redirected_to root_url
+    assert_equal "Admin", User.last.nickname
+    assert User.last.administrator?
   end
 
   test "create with an avatar over the pixel limit creates nothing" do

@@ -1,6 +1,18 @@
 require "test_helper"
 
 class MessagesHelperTest < ActionView::TestCase
+  test "author labels include an optional nickname as plain text" do
+    author = users(:david)
+    assert_equal "David", message_author_label(author)
+
+    author.nickname = "<Dave> & $body$"
+    assert_equal "David (<Dave> & $body$)", message_author_label(author)
+    assert_not message_author_label(author).html_safe?
+
+    author.nickname = " \t "
+    assert_equal "David", message_author_label(author)
+  end
+
   test "plain text presentation is reused by content rather than database epoch" do
     view.controller.stubs(:perform_caching).returns(true)
     FragmentCache.store.clear

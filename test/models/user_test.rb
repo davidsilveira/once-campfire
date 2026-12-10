@@ -11,6 +11,14 @@ class UserTest < ActiveSupport::TestCase
     assert users(:david).valid?
   end
 
+  test "nicknames are trimmed and can be shared" do
+    users(:david).update!(nickname: "  Dave  ")
+    users(:jason).update!(nickname: "Dave")
+
+    assert_equal "Dave", users(:david).reload.nickname
+    assert_equal "Dave", users(:jason).reload.nickname
+  end
+
   test "a password challenge is checked whenever the password would change" do
     assert_not User.find(users(:david).id).update(password: "a new secret123456", password_challenge: "")
     assert_not User.find(users(:david).id).update(password: "a new secret123456", password_challenge: "not my password")

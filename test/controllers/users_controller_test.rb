@@ -14,6 +14,8 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
   test "new" do
     get join_url(@join_code)
     assert_response :success
+    assert_select "input[name='user[nickname]'][autocomplete=nickname]:not([required])"
+    assert_select "label", text: /Nickname \(optional\)/
   end
 
   test "new does not allow a signed in user" do
@@ -38,6 +40,16 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     user = User.last
     assert_equal user.id, Session.find_by(token: parsed_cookies.signed[:session_token]).user.id
     assert_equal Rooms::Open.all, user.rooms
+    assert_nil user.nickname
+  end
+
+  test "create with a nickname" do
+    assert_difference -> { User.count }, 1 do
+      post join_url(@join_code), params: { user: { name: "New Person", nickname: "  Newbie  ", email_address: "new@37signals.com", password: "secret123456" } }
+    end
+
+    assert_redirected_to root_url
+    assert_equal "Newbie", User.last.nickname
   end
 
   test "create with an avatar over the pixel limit" do
@@ -79,10 +91,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type=hidden][name=verification_token][value='#{token}']"
 
     assert_difference -> { User.count }, 1 do
-      post join_url(@join_code), params: { verification_token: token, user: { name: "New Person", email_address: "other@example.com", password: "secret123456" } }
+      post join_url(@join_code), params: { verification_token: token, user: { name: "New Person", nickname: "Newbie", email_address: "other@example.com", password: "secret123456" } }
     end
     assert_redirected_to root_url
     assert_equal "new@example.com", User.last.email_address
+    assert_equal "Newbie", User.last.nickname
   end
 
   test "with email verification on, an expired link asks for a new one" do

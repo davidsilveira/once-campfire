@@ -20,6 +20,7 @@ class User < ApplicationRecord
   enum :status, %i[ active deactivated banned ], default: :active
 
   normalizes :email_address, with: -> { it.presence }
+  normalizes :nickname, with: -> { it.strip.presence }
 
   PASSWORD_RESET_TOKEN_EXPIRES_IN = 15.minutes
 

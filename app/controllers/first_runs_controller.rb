@@ -24,6 +24,6 @@ class FirstRunsController < ApplicationController
     end
 
     def user_params
-      params.require(:user).permit(:name, :avatar, :email_address, :password)
+      params.require(:user).permit(:name, :nickname, :avatar, :email_address, :password)
     end
 end

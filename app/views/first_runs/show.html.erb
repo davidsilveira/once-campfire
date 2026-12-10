@@ -36,6 +36,15 @@
       </div>
 
       <div class="flex align-center gap">
+        <%= translation_button(:nickname) %>
+        <label class="flex align-center gap flex-item-grow txt-large input input--actor">
+          <span class="for-screen-reader">Nickname (optional)</span>
+          <%= form.text_field :nickname, class: "input", autocomplete: "nickname", placeholder: "Nickname (optional)" %>
+          <%= image_tag "person.svg", aria: { hidden: "true" }, size: 24, class: "colorize--black" %>
+        </label>
+      </div>
+
+      <div class="flex align-center gap">
         <%= translation_button(:email_address) %>
         <label class="flex align-center gap flex-item-grow txt-large input input--actor">
           <%= form.email_field :email_address, class: "input", autocomplete: "username", placeholder: "Email address", required: true %>

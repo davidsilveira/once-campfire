@@ -17,7 +17,8 @@
       <div class="message__body-content">
         <div class="message__meta">
           <h3 class="message__heading">
-            <span class="message__author"><strong><%= Current.user.name %></strong></span>
+            <%# Keep literal dollar signs out of ClientMessage's placeholder substitution. %>
+            <span class="message__author"><strong><%= h(message_author_label(Current.user)).gsub("$", "&#36;").html_safe %></strong></span>
             <span class="message__permalink"><time class="message__timestamp" datetime="$messageDatetime$" data-local-time-target="time"></time></span>
           </h3>
           <div class="message__actions">

@@ -9,6 +9,8 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
     get user_profile_url
 
     assert_response :success
+    assert_select "input[name='user[nickname]'][autocomplete=nickname]:not([required])"
+    assert_select "label", text: /Nickname \(optional\)/
   end
 
   test "show includes install instructions for Edge" do
@@ -25,6 +27,45 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "John Doe", users(:david).reload.name
     assert_equal "Acrobat", users(:david).bio
     assert_equal "david@37signals.com", users(:david).email_address
+  end
+
+  test "changing the nickname does not need the current password" do
+    users(:david).update!(nickname: "DHH")
+
+    assert_no_changes -> { [ users(:david).sessions.count, users(:david).push_subscriptions.count ] } do
+      put user_profile_url, params: { user: { nickname: "  Dave  ", password: "", password_challenge: "" } }
+    end
+
+    assert_redirected_to user_profile_url
+    assert_equal "✓", flash[:notice]
+    assert_equal "Dave", users(:david).reload.nickname
+    assert_equal "David", users(:david).name
+    assert users(:david).authenticate("secret123456")
+
+    get user_profile_url
+    assert_select "input[name='user[nickname]'][value=Dave]"
+  end
+
+  test "blank and whitespace-only nicknames clear the nickname without the current password" do
+    [ "", " \t\n " ].each do |nickname|
+      users(:david).update!(nickname: "DHH")
+
+      put user_profile_url, params: { user: { nickname: nickname } }
+
+      assert_redirected_to user_profile_url
+      assert_equal "✓", flash[:notice]
+      assert_nil users(:david).reload.nickname
+    end
+  end
+
+  test "omitting the nickname preserves it" do
+    users(:david).update!(nickname: "DHH")
+
+    put user_profile_url, params: { user: { bio: "Acrobat" } }
+
+    assert_redirected_to user_profile_url
+    assert_equal "DHH", users(:david).reload.nickname
+    assert_equal "Acrobat", users(:david).bio
   end
 
   test "changing the password signs out the account's other devices but not this browser" do
@@ -216,9 +257,11 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "updates are limited to the current user" do
-    put user_profile_url(users(:jason)), params: { user: { name: "John Doe" } }
+    put user_profile_url(users(:jason)), params: { user: { name: "John Doe", nickname: "JD" } }
 
     assert_equal "Jason", users(:jason).reload.name
+    assert_nil users(:jason).nickname
+    assert_equal "JD", users(:david).reload.nickname
   end
 
   test "an avatar with more pixels than the limit isn't saved" do

@@ -127,6 +127,34 @@ class CachedResponsesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "foreign message body"
   end
 
+  test "cached messages show the current nickname after it is saved and cleared" do
+    message = @room.messages.ordered.last
+    author = message.creator
+    selector = "##{dom_id(message)} .message__author [data-reply-target=author]"
+
+    assert_no_changes -> { message.reload.attributes } do
+      2.times do
+        get room_url(@room)
+        assert_select selector, text: author.name
+      end
+
+      author.update!(nickname: "<Captain> & crew")
+      2.times do
+        get room_url(@room)
+        assert_response :success
+        assert_select selector, text: "#{author.name} (<Captain> & crew)"
+        assert_select "#{selector} captain", count: 0
+      end
+
+      author.update!(nickname: "")
+      2.times do
+        get room_url(@room)
+        assert_response :success
+        assert_select selector, text: author.name
+      end
+    end
+  end
+
   test "cached room access and sessions are checked afresh" do
     get room_url(@room)
     foreign_write("DELETE FROM memberships WHERE room_id = ? AND user_id = ?", @room.id, users(:david).id)
