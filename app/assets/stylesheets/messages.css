@@ -277,7 +277,7 @@
   max-inline-size: min(80ch, 85%);
   position: relative;
 
-  .message--me & {
+  .message:not(.message--me, #system_welcome) & {
     flex-direction: row-reverse;
   }
 
@@ -484,8 +484,8 @@ img.message__attachment {
   }
 }
 
-/* Me */
-.message--me {
+/* Received messages */
+.message:not(.message--me, #system_welcome) {
   grid-auto-columns: min-content 1fr var(--inline-space-double);
   grid-template-areas:
     "sep sep sep"
@@ -561,7 +561,7 @@ img.message__attachment {
       line-height: 1.4;
     }
 
-    .message--me & {
+    .message:not(.message--me, #system_welcome) & {
       padding: var(--content-padding-block) var(--content-padding-inline) var(--content-padding-block) 0;
       text-align: right;
     }
