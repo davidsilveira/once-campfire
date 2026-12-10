@@ -316,7 +316,7 @@
       content: "→";
     }
 
-    .message--me & {
+    .message:not(.message--me) & {
       &::after {
         content: "←";
       }
