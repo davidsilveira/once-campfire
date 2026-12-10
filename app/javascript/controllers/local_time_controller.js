@@ -4,7 +4,7 @@ export default class extends Controller {
   static targets = [ "time", "date", "datetime" ]
 
   initialize() {
-    this.timeFormatter = new Intl.DateTimeFormat(undefined, { timeStyle: "short" })
+    this.timeFormatter = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" })
     this.dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "long" })
     this.dateTimeFormatter = new Intl.DateTimeFormat(undefined, { timeStyle: "short", dateStyle: "short" })
   }
