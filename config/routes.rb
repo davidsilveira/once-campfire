@@ -91,6 +91,7 @@ Rails.application.routes.draw do
     end
 
     scope module: "rooms" do
+      resource :transcript, only: :show
       resource :refresh, only: :show
       resource :involvement, only: %i[ show update ]
     end
