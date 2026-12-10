@@ -6,6 +6,26 @@ class SendingMessagesTest < ApplicationSystemTestCase
     join_room rooms(:designers)
   end
 
+  test "existing message timestamps show seconds and keep date and tooltip formats" do
+    message = messages(:third)
+    message.update!(created_at: 1.day.ago.change(hour: 14, min: 5, sec: 9))
+    join_room rooms(:designers)
+
+    within_message message do
+      timestamp = find('time[data-local-time-target="time"]', visible: :all)
+      assert_equal message.created_at.iso8601, timestamp["datetime"]
+      assert_message_timestamp
+
+      date = find('time[data-local-time-target="date"]', visible: :all)
+      expected_date = date.evaluate_script('new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(new Date(this.dateTime))')
+      expected_title = timestamp.evaluate_script('new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" }).format(new Date(this.dateTime))')
+
+      assert_equal expected_date, date.text(:all)
+      assert_equal expected_title, timestamp["title"]
+      assert_equal expected_title, date["title"]
+    end
+  end
+
   test "sending messages between two users" do
     using_session("Kevin") do
       sign_in "kevin@37signals.com"
@@ -19,16 +39,17 @@ class SendingMessagesTest < ApplicationSystemTestCase
     # though they no longer share a DOM id: exactly one element, no duplicate.
     assert_selector ".message__body", text: "Is this thing on?", count: 1
     assert_no_selector "[data-pending-message]"
+    within(".message", text: "Is this thing on?") { assert_message_timestamp }
 
     using_session("Kevin") do
-      join_room rooms(:designers)
       assert_message_text "Is this thing on?"
+      within(".message", text: "Is this thing on?") { assert_message_timestamp }
 
       send_message "👍👍"
     end
 
-    join_room rooms(:designers)
     assert_message_text "👍👍"
+    within(".message", text: "👍👍") { assert_message_timestamp }
   end
 
   test "a message on its way shows the text as it was typed" do
@@ -46,6 +67,7 @@ class SendingMessagesTest < ApplicationSystemTestCase
     assert_selector "[data-pending-message] .lexxy-content", exact_text: text
     assert_selector "[data-pending-message] .message__author", exact_text: "J$Z$ $constructor$"
     assert_equal messages_before + 1, all(".message", visible: :all).size
+    within("[data-pending-message]") { assert_message_timestamp }
 
     assert_selector ".message[data-message-id]:not([data-pending-message]) .lexxy-content", exact_text: text, wait: 10
     assert_no_selector "[data-pending-message]", visible: :all
@@ -159,6 +181,21 @@ class SendingMessagesTest < ApplicationSystemTestCase
   end
 
   private
+    def assert_message_timestamp
+      timestamp = find('time[data-local-time-target="time"]', visible: :all)
+      expected, seconds = timestamp.evaluate_script <<~JS
+        (() => {
+          const formatter = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" })
+          const datetime = new Date(this.dateTime)
+          return [formatter.format(datetime), formatter.formatToParts(datetime).find(part => part.type === "second")?.value]
+        })()
+      JS
+
+      assert_not_nil seconds
+      assert_selector 'time[data-local-time-target="time"]', exact_text: expected, visible: :all
+      assert_includes timestamp.text(:all), seconds
+    end
+
     def send_message_without_waiting(text)
       type_in_composer text
       press_in_composer :enter
